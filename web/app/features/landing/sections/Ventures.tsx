@@ -28,7 +28,7 @@ export function Ventures() {
   const activeStageIndex = VENTURES_COPY.stages.indexOf(activeVenture.stage);
 
   return (
-    <section id="ventures" className="bg-white py-9 sm:py-11">
+    <section id="ventures" className="bg-white py-7 sm:py-9">
       <div className="mx-auto max-w-[1200px] px-5 sm:px-8 lg:px-10">
         <div className="max-w-[660px]">
           <h2 className="type-section text-ink">{VENTURES_COPY.heading}</h2>

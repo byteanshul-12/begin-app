@@ -2,7 +2,7 @@ import { TIMELINE_COLUMNS_COPY } from "~/features/landing/copy";
 
 export function TimelineColumns() {
   return (
-    <section id="after-you-join" className="bg-white py-8 sm:py-10">
+    <section id="after-you-join" className="bg-white py-7 sm:py-9">
       <div className="mx-auto max-w-[1200px] px-5 sm:px-8 lg:px-10">
         <div className="text-[12px] text-secondary pb-3 border-b border-line">
           {TIMELINE_COLUMNS_COPY.eyebrow}

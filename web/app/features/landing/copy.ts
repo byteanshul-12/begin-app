@@ -1,10 +1,10 @@
 import type { JoiningRole } from "@shared";
 
 export const HERO_COPY = {
-  line1: "Find the people",
-  line2: "closest to your",
-  line3Start: "next",
-  line3End: "breakthrough.",
+  line1: "Build your startup",
+  line2: "with students",
+  line3Start: "on your",
+  line3End: "campus.",
   primaryCta: "Join your campus",
   secondaryCta: "See how it works",
   scrollTabTitle: "Why not a group chat?",

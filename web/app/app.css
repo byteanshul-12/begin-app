@@ -140,97 +140,36 @@
   }
 }
 
-/* Hero 16s loop keyframes
-   "You" rises first and the bulb lights at 0.8s (5%),
-   others rise one after another (~220ms stagger = ~1.375%),
-   scroll tab rises at 1.4s (8.75%),
-   everything sinks at 15.4s (96.25%). */
-@keyframes hero-you-rise {
-  0%, 100% {
-    transform: translateY(36px);
-    opacity: 0;
-  }
-  4%, 95% {
-    transform: translateY(0);
-    opacity: 1;
-  }
-  97.5% {
-    transform: translateY(36px);
-    opacity: 0;
-  }
+/* Hero headline & pill sizing */
+.hero-headline {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: clamp(28px, 5.3vw, 76px);
+  line-height: 1.026;
+  letter-spacing: -0.02em;
 }
 
-@keyframes hero-bulb-light {
-  0%, 4.5%, 96%, 100% {
-    opacity: 0;
-    transform: scale(0.92);
-  }
-  5.5%, 94% {
-    opacity: 1;
-    transform: scale(1);
-  }
+.hero-pill {
+  height: 0.83em;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: flex-end;
+  justify-content: center;
+  overflow: hidden;
+  vertical-align: middle;
 }
 
-@keyframes hero-folk-rise {
-  0%, 100% {
-    transform: translateY(32px);
-    opacity: 0;
-  }
-  6%, 94.5% {
-    transform: translateY(0);
-    opacity: 1;
-  }
-  97% {
-    transform: translateY(32px);
-    opacity: 0;
-  }
+/* Stage character hover wave (200ms, no layout shift) */
+.hero-stage-char .hero-char-rest-arm,
+.hero-stage-char .hero-char-wave-arm {
+  transition: opacity 200ms ease-in-out, transform 200ms ease-in-out;
 }
 
-@keyframes hero-tab-rise {
-  0%, 7.5%, 97%, 100% {
-    transform: translateY(28px);
-    opacity: 0;
-  }
-  10%, 94.5% {
-    transform: translateY(0);
-    opacity: 1;
-  }
+.hero-stage-char:hover .hero-char-rest-arm {
+  opacity: 0 !important;
 }
 
-.hero-anim-you {
-  animation: hero-you-rise var(--duration-hero-loop) var(--ease-arrival) infinite;
-}
-
-.hero-anim-bulb {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: hero-bulb-light var(--duration-hero-loop) var(--ease-arrival) infinite;
-}
-
-.hero-anim-folk {
-  animation: hero-folk-rise var(--duration-hero-loop) var(--ease-arrival) infinite;
-  animation-delay: var(--hero-delay, 0ms);
-  animation-fill-mode: both;
-}
-
-.hero-anim-tab {
-  animation: hero-tab-rise var(--duration-hero-loop) var(--ease-arrival) infinite;
-}
-
-[data-paused="true"] .hero-anim-you,
-[data-paused="true"] .hero-anim-bulb,
-[data-paused="true"] .hero-anim-folk,
-[data-paused="true"] .hero-anim-tab {
-  animation-play-state: paused;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .hero-anim-you,
-  .hero-anim-bulb,
-  .hero-anim-folk,
-  .hero-anim-tab {
-    animation: none !important;
-    transform: none !important;
-    opacity: 1 !important;
-  }
+.hero-stage-char:hover .hero-char-wave-arm {
+  opacity: 1 !important;
+  transform: rotate(-8deg);
 }

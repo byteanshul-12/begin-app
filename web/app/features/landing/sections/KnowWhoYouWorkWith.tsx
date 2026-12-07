@@ -5,7 +5,7 @@ export function KnowWhoYouWorkWith() {
   const { profile } = KNOW_WHO_COPY;
 
   return (
-    <section id="trust" className="bg-white py-9 sm:py-11">
+    <section id="trust" className="bg-white py-7 sm:py-9">
       <div className="mx-auto max-w-[1200px] px-5 sm:px-8 lg:px-10">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
           {/* Left column */}

@@ -3,7 +3,7 @@ import { Avatar } from "~/components/ui";
 
 export function InTheirWords() {
   return (
-    <section id="in-their-words" className="bg-white py-9 sm:py-11">
+    <section id="in-their-words" className="bg-white py-7 sm:py-9">
       <div className="mx-auto max-w-[1200px] px-5 sm:px-8 lg:px-10">
         <div className="max-w-[720px]">
           <h2 className="type-section text-ink">

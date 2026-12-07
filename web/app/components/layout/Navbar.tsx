@@ -19,7 +19,7 @@ export function Navbar() {
   };
 
   return (
-    <header className="sticky top-3 z-40 px-4 sm:px-6 pointer-events-none">
+    <header className="fixed top-3 left-0 right-0 z-40 px-4 sm:px-6 pointer-events-none">
       <div className="mx-auto max-w-[820px] pointer-events-auto">
         <nav
           aria-label="Primary"

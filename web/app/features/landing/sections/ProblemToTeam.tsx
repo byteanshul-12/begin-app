@@ -12,16 +12,16 @@ export function ProblemToTeam() {
   const { step1, step2, step3 } = PROBLEM_TO_TEAM_COPY;
 
   return (
-    <section id="how-it-works" className="bg-white py-9 sm:py-11">
+    <section id="how-it-works" className="bg-white py-7 sm:py-9">
       <div className="mx-auto max-w-[1200px] px-5 sm:px-8 lg:px-10">
         <div className="max-w-[660px]">
           <h2 className="type-section text-ink">
             {PROBLEM_TO_TEAM_COPY.heading}
           </h2>
-          <p className="type-lead mt-4">{PROBLEM_TO_TEAM_COPY.lead}</p>
+          <p className="type-lead mt-3">{PROBLEM_TO_TEAM_COPY.lead}</p>
         </div>
 
-        <div className="mt-12 sm:mt-14 space-y-14 sm:space-y-16">
+        <div className="mt-8 sm:mt-10 space-y-10 sm:space-y-12">
           {/* Step 1 */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
             <div className="lg:col-span-5 max-w-[420px]">
