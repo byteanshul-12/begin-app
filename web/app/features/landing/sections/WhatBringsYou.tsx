@@ -15,7 +15,7 @@ export function WhatBringsYou() {
     WHAT_BRINGS_YOU_COPY.tabs[0];
 
   return (
-    <section id="what-brings-you" className="bg-white py-7 sm:py-9">
+    <section id="what-brings-you" className="bg-white py-9 sm:py-11">
       <div className="mx-auto max-w-[1200px] px-5 sm:px-8 lg:px-10">
         <div className="text-center max-w-[600px] mx-auto">
           <h2 className="type-section text-ink">
