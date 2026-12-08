@@ -4,6 +4,7 @@ import {
   verifyOTPAndLogin,
   handleGetUserSignIn,
   handleGetLogin,
+  getCurrentUser,
   logout,
 } from "../controllers/auth.controller.js";
 
@@ -16,6 +17,7 @@ router.get("/login", handleGetLogin);
 router.get("/logout", logout);
 
 // API routes
+router.get("/me", getCurrentUser);
 router.post("/send-otp", requestOTP);
 router.post("/verify-otp", verifyOTPAndLogin);
 router.post("/logout", logout);
