@@ -6,7 +6,7 @@ export function GroupChat() {
   return (
     <section
       id="group-chat"
-      className="bg-white py-7 sm:py-9 border-b border-line/60"
+      className="bg-white py-9 sm:py-11 border-b border-line/60"
     >
       <div className="mx-auto max-w-[1200px] px-5 sm:px-8 lg:px-10">
         <div className="max-w-[660px]">
