@@ -58,7 +58,7 @@ export function PullUpAChair() {
   const isSubmitting = fetcher.state !== "idle";
 
   return (
-    <section id="pull-up-a-chair" className="bg-white pt-7 sm:pt-9 pb-3">
+    <section id="pull-up-a-chair" className="bg-white pt-8 sm:pt-10 pb-4">
       <div className="mx-auto max-w-[1200px] px-5 sm:px-8 lg:px-10">
         <div className="rounded-[24px] bg-tomato p-6 sm:p-10 lg:p-12 overflow-hidden grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
           {/* Left form column */}
