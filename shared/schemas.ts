@@ -30,3 +30,52 @@ export const pullUpAChairResponseSchema = z.object({
 });
 
 export type PullUpAChairResponse = z.infer<typeof pullUpAChairResponseSchema>;
+
+export const otpPurposeSchema = z.enum(["SIGNUP", "LOGIN"]);
+export type OtpPurpose = z.infer<typeof otpPurposeSchema>;
+
+export const sendOtpSchema = z.object({
+  email: z
+    .string()
+    .trim()
+    .min(1, "Enter your email address.")
+    .email("Enter a valid email address."),
+  purpose: otpPurposeSchema,
+});
+export type SendOtpInput = z.infer<typeof sendOtpSchema>;
+
+export const verifyOtpSchema = z.object({
+  email: z.string().trim().email("Enter a valid email address."),
+  otp: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/, "Enter the 6-digit code."),
+  purpose: otpPurposeSchema,
+});
+export type VerifyOtpInput = z.infer<typeof verifyOtpSchema>;
+
+export const authUserSchema = z.object({
+  id: z.string(),
+  email: z.string().email(),
+  role: z.enum(["USER", "ADMIN"]),
+  isEmailVerified: z.boolean(),
+  profileImageUrl: z.string(),
+  isOnboarded: z.boolean(),
+});
+export type AuthUser = z.infer<typeof authUserSchema>;
+
+export interface AuthApiResponse {
+  success: boolean;
+  message: string;
+}
+
+export interface VerifyOtpResponse extends AuthApiResponse {
+  isOnboarded?: boolean;
+  nextStep?: "/" | "/onboarding/role";
+}
+
+export interface AuthMeResponse {
+  success: boolean;
+  user?: AuthUser;
+  message?: string;
+}
