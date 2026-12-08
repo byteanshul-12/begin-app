@@ -150,6 +150,43 @@ export const verifyOTPAndLogin = async (req, res) => {
   }
 };
 
+// ─── GET /api/auth/me ─────────────────────────────────────────────────────────
+export const getCurrentUser = async (req, res) => {
+  const token = req.cookies?.token;
+  if (!token) {
+    res.clearCookie("token");
+    return res.status(401).json({ success: false, message: "Unauthorized" });
+  }
+
+  try {
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const user = await Auth.findById(decoded.userId);
+
+    if (!user || !user.isActive) {
+      res.clearCookie("token");
+      return res.status(401).json({ success: false, message: "Unauthorized" });
+    }
+
+    const profile = await Profile.findOne({ userId: user._id });
+    const isOnboarded = profile?.isOnboarded || false;
+
+    return res.status(200).json({
+      success: true,
+      user: {
+        id: user._id,
+        email: user.email,
+        role: user.role,
+        isEmailVerified: user.isEmailVerified,
+        profileImageUrl: user.profileImageUrl,
+        isOnboarded,
+      },
+    });
+  } catch {
+    res.clearCookie("token");
+    return res.status(401).json({ success: false, message: "Unauthorized" });
+  }
+};
+
 // ─── POST /api/auth/logout ────────────────────────────────────────────────────
 export const logout = (req, res) => {
   res.clearCookie("token");
