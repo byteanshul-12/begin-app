@@ -8,7 +8,7 @@ export function Faq() {
   const toggleFaqIndex = useLandingStore((s) => s.toggleFaqIndex);
 
   return (
-    <section id="questions" className="bg-white py-7 sm:py-9">
+    <section id="questions" className="bg-white py-9 sm:py-11">
       <div className="mx-auto max-w-[1200px] px-5 sm:px-8 lg:px-10">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
           {/* Left column */}
