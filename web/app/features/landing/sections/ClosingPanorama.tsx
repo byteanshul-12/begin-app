@@ -49,7 +49,7 @@ export function ClosingPanorama() {
   const setHoveredSpot = useLandingStore((s) => s.setHoveredCampusSpot);
 
   return (
-    <section id="closing-panorama" className="bg-white pt-7 sm:pt-9">
+    <section id="closing-panorama" className="bg-white pt-9 sm:pt-12">
       <div className="mx-auto max-w-[1200px] px-5 sm:px-8 lg:px-10">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
           {/* Left CTA block */}
