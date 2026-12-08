@@ -1,5 +1,9 @@
+
 .env
 **/node_modules/
+**/.DS_Store
 dist/
 public/uploads/*
 !public/uploads/.gitkeep
+
+
