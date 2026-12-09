@@ -4,6 +4,7 @@ import {
   saveRole,
   getProfilePage,
   saveProfile,
+  saveCompanion,
 } from "../controllers/onboarding.controller.js";
 import { requireAuth } from "../middlewares/auth.middleware.js";
 
@@ -16,5 +17,6 @@ router.get("/profile", requireAuth, getProfilePage);
 // API actions
 router.post("/role", requireAuth, saveRole);
 router.post("/profile", requireAuth, saveProfile);
+router.post("/companion", requireAuth, saveCompanion);
 
 export default router;
