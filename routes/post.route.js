@@ -1,23 +1,11 @@
-// your routes code here.
-import {Router} from "express";
-import {handleGetPostAdd} from "..//controllers/post.controller.js"
-import multer from "multer";
-import path from "path";
+import { Router } from "express";
+import { handleGetPostAdd } from "../controllers/post.controller.js";
 
-
-const storage = multer.diskStorage({
-  destination: function (req, file, cb) {
-    cb(null, path.resolve(`./public/uploads/`))
-  },
-  filename: function (req, file, cb) {
-    const fileName = `${Date.now()}-${file.originalname}`
-    cb(null, fileName)
-  }
-});
-const upload = multer({storage: storage})
+// NOTE: when adding image uploads, never use file.originalname in the stored
+// path; generate the name yourself and set multer `limits` + a `fileFilter`.
 
 const router = Router();
 
-router.get("/new", handleGetPostAdd)
+router.get("/new", handleGetPostAdd);
 
 export default router;
