@@ -1,28 +1,22 @@
 import mongoose from "mongoose";
+import { env } from "../config/env.js";
 
 const connectDB = async () => {
   try {
-    const mongoUri = process.env.MONGO_URI;
-
-    if (!mongoUri) {
-      throw new Error("MONGO_URI is not defined in environment variables");
-    }
-
-    const conn = await mongoose.connect(mongoUri);
-    console.log(`✅ MongoDB Connected: ${conn.connection.host}`);
+    const conn = await mongoose.connect(env.mongoUri);
+    console.log(`MongoDB connected: ${conn.connection.host}`);
   } catch (error) {
-    console.error(`❌ MongoDB Connection Error: ${error.message}`);
+    console.error(`MongoDB connection error: ${error.message}`);
     process.exit(1);
   }
 };
 
-// Event listeners for connection monitoring
 mongoose.connection.on("disconnected", () => {
-  console.warn("⚠️  MongoDB disconnected. Attempting to reconnect...");
+  console.warn("MongoDB disconnected. Attempting to reconnect...");
 });
 
 mongoose.connection.on("error", (err) => {
-  console.error(`❌ MongoDB Runtime Error: ${err.message}`);
+  console.error(`MongoDB runtime error: ${err.message}`);
 });
 
 export default connectDB;
