@@ -1,5 +1,5 @@
 
-import EmailOTP from "../models/opt.model.js";
+import EmailOTP from "../models/otp.model.js";
 
 import {
   generateOTP,
@@ -7,6 +7,7 @@ import {
 } from "../utils/otp.js";
 
 import sendOTPEmail from "./email.service.js";
+import { HttpError } from "../utils/httpError.js";
 
 const sendVerificationOTP = async (email, purpose) => {
   email = email.toLowerCase().trim();
@@ -21,9 +22,7 @@ const sendVerificationOTP = async (email, purpose) => {
   });
 
   if (recentOTP) {
-    throw new Error(
-      "Please wait 60 seconds before requesting another OTP."
-    );
+    throw new HttpError(429, "Please wait 60 seconds before requesting another OTP.");
   }
 
   // Invalidate previous OTPs
