@@ -1,9 +1,32 @@
+import jwt from "jsonwebtoken";
 import Auth from "../models/auth.model.js";
 import Profile from "../models/profile.model.js";
-import EmailOTP from "../models/opt.model.js";
+import EmailOTP from "../models/otp.model.js";
 import sendVerificationOTP from "../services/otp.service.js";
 import { verifyOTP } from "../utils/otp.js";
-import jwt from "jsonwebtoken";
+import { HttpError } from "../utils/httpError.js";
+import { env } from "../config/env.js";
+
+const OTP_PURPOSES = ["SIGNUP", "LOGIN"];
+const MAX_OTP_ATTEMPTS = 5;
+
+const cookieOptions = {
+  httpOnly: true,
+  secure: env.isProduction,
+  sameSite: "lax",
+};
+
+function normalizeOtpRequest(body) {
+  const { email, purpose } = body ?? {};
+  if (typeof email !== "string" || typeof purpose !== "string" || !email || !purpose) {
+    throw new HttpError(400, "Email and purpose are required.");
+  }
+  const normalizedPurpose = purpose.toUpperCase();
+  if (!OTP_PURPOSES.includes(normalizedPurpose)) {
+    throw new HttpError(400, "Invalid purpose.");
+  }
+  return { email: email.toLowerCase().trim(), purpose: normalizedPurpose };
+}
 
 // ─── GET /auth/signup ─────────────────────────────────────────────────────────
 export function handleGetUserSignIn(req, res) {
@@ -17,178 +40,160 @@ export function handleGetLogin(req, res) {
 
 // ─── POST /api/auth/send-otp ──────────────────────────────────────────────────
 export const requestOTP = async (req, res) => {
-  try {
-    let { email, purpose } = req.body;
+  const { email, purpose } = normalizeOtpRequest(req.body);
 
-    if (!email || !purpose) {
-      return res.status(400).json({ success: false, message: "Email and purpose are required." });
-    }
+  const user = await Auth.findOne({ email });
 
-    email = email.toLowerCase().trim();
-    purpose = purpose.toUpperCase();
-
-    if (!["SIGNUP", "LOGIN"].includes(purpose)) {
-      return res.status(400).json({ success: false, message: "Invalid purpose." });
-    }
-
-    const user = await Auth.findOne({ email });
-
-    if (purpose === "SIGNUP" && user?.isEmailVerified) {
-      return res.status(409).json({ success: false, message: "Account already exists. Please login." });
-    }
-
-    if (purpose === "LOGIN" && !user) {
-      return res.status(404).json({ success: false, message: "Account not found. Please signup." });
-    }
-
-    if (user && !user.isActive) {
-      return res.status(403).json({ success: false, message: "Account is inactive." });
-    }
-
-    const result = await sendVerificationOTP(email, purpose);
-
-    return res.status(200).json({ success: true, message: result.message });
-
-  } catch (error) {
-    return res.status(400).json({ success: false, message: error.message });
+  if (purpose === "SIGNUP" && user?.isEmailVerified) {
+    throw new HttpError(409, "Account already exists. Please login.");
   }
+  if (purpose === "LOGIN" && !user) {
+    throw new HttpError(404, "Account not found. Please signup.");
+  }
+  if (user && !user.isActive) {
+    throw new HttpError(403, "Account is inactive.");
+  }
+
+  const result = await sendVerificationOTP(email, purpose);
+  return res.status(200).json({ success: true, message: result.message });
 };
 
 // ─── POST /api/auth/verify-otp ────────────────────────────────────────────────
 export const verifyOTPAndLogin = async (req, res) => {
-  try {
-    let { email, otp, purpose } = req.body;
+  const { email, purpose } = normalizeOtpRequest(req.body);
+  const otp = typeof req.body.otp === "string" ? req.body.otp.trim() : "";
+  if (!otp) {
+    throw new HttpError(400, "Email, OTP and purpose are required.");
+  }
 
-    if (!email || !otp || !purpose) {
-      return res.status(400).json({ success: false, message: "Email, OTP and purpose are required." });
-    }
-
-    email = email.toLowerCase().trim();
-    purpose = purpose.toUpperCase();
-
-    // Find valid, unused, unexpired OTP record
-    const otpRecord = await EmailOTP.findOne({
+  // Atomically reserve one attempt. Concurrent requests each consume an
+  // attempt, so parallel guessing cannot exceed MAX_OTP_ATTEMPTS.
+  const otpRecord = await EmailOTP.findOneAndUpdate(
+    {
       email,
       purpose,
       isUsed: false,
       expiresAt: { $gt: new Date() },
+      attempts: { $lt: MAX_OTP_ATTEMPTS },
+    },
+    { $inc: { attempts: 1 } },
+    { returnDocument: "after" }
+  );
+
+  if (!otpRecord) {
+    const exhausted = await EmailOTP.exists({
+      email,
+      purpose,
+      isUsed: false,
+      expiresAt: { $gt: new Date() },
+      attempts: { $gte: MAX_OTP_ATTEMPTS },
     });
-
-    if (!otpRecord) {
-      return res.status(400).json({ success: false, message: "OTP expired or not found. Please request a new one." });
+    if (exhausted) {
+      await EmailOTP.deleteMany({ email, purpose });
+      throw new HttpError(429, "Too many failed attempts. Please request a new OTP.");
     }
-
-    // Brute force protection: max 5 attempts
-    if (otpRecord.attempts >= 5) {
-      await EmailOTP.deleteOne({ _id: otpRecord._id });
-      return res.status(429).json({ success: false, message: "Too many failed attempts. Please request a new OTP." });
-    }
-
-    const isValid = verifyOTP(otp, otpRecord.otpHash);
-
-    if (!isValid) {
-      await EmailOTP.updateOne({ _id: otpRecord._id }, { $inc: { attempts: 1 } });
-      return res.status(400).json({ success: false, message: "Invalid OTP. Please try again." });
-    }
-
-    // Mark OTP as used
-    await EmailOTP.updateOne(
-      { _id: otpRecord._id },
-      { isUsed: true, verifiedAt: new Date() }
-    );
-
-    let user;
-
-    if (purpose === "SIGNUP") {
-      // Create user if not exists, else just verify email
-      user = await Auth.findOneAndUpdate(
-        { email },
-        { email, isEmailVerified: true, emailVerifiedAt: new Date() },
-        { upsert: true, new: true, setDefaultsOnInsert: true }
-      );
-    } else {
-      // LOGIN — just fetch existing user
-      user = await Auth.findOne({ email });
-      if (!user) {
-        return res.status(404).json({ success: false, message: "Account not found." });
-      }
-    }
-
-    // Sign JWT
-    const token = jwt.sign(
-      {
-        userId: user._id,
-        email: user.email,
-        role: user.role,
-      },
-      process.env.JWT_SECRET,
-      { expiresIn: process.env.JWT_EXPIRES_IN || "7d" }
-    );
-
-    // Set token as httpOnly cookie
-    res.cookie("token", token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
-    });
-
-        // Check if user has completed onboarding
-    const profile = await Profile.findOne({ userId: user._id });
-    const isOnboarded = profile?.isOnboarded || false;
-
-    return res.status(200).json({
-      success: true,
-      message: "Verified successfully!",
-      isOnboarded,
-      nextStep: isOnboarded ? "/" : "/onboarding/role",
-    });
-
-
-  } catch (error) {
-    return res.status(500).json({ success: false, message: error.message });
+    throw new HttpError(400, "OTP expired or not found. Please request a new one.");
   }
+
+  if (!verifyOTP(otp, otpRecord.otpHash)) {
+    throw new HttpError(400, "Invalid OTP. Please try again.");
+  }
+
+  // Atomically mark as used; only one concurrent request can win this.
+  const consumed = await EmailOTP.findOneAndUpdate(
+    { _id: otpRecord._id, isUsed: false },
+    { isUsed: true, verifiedAt: new Date() }
+  );
+  if (!consumed) {
+    throw new HttpError(400, "OTP already used. Please request a new one.");
+  }
+
+  let user;
+  if (purpose === "SIGNUP") {
+    user = await Auth.findOneAndUpdate(
+      { email },
+      { email, isEmailVerified: true, emailVerifiedAt: new Date() },
+      { upsert: true, returnDocument: "after", setDefaultsOnInsert: true }
+    );
+  } else {
+    user = await Auth.findOne({ email });
+    if (!user) {
+      throw new HttpError(404, "Account not found.");
+    }
+  }
+
+  if (!user.isActive) {
+    throw new HttpError(403, "Account is inactive.");
+  }
+
+  const token = jwt.sign(
+    { userId: user._id, email: user.email, role: user.role },
+    env.jwtSecret,
+    { expiresIn: `${env.sessionDays}d` }
+  );
+
+  res.cookie("token", token, { ...cookieOptions, maxAge: env.sessionMaxAgeMs });
+
+  const profile = await Profile.findOne({ userId: user._id });
+  const isOnboarded = profile?.isOnboarded || false;
+
+  return res.status(200).json({
+    success: true,
+    message: "Verified successfully!",
+    isOnboarded,
+    nextStep: isOnboarded ? "/" : "/onboarding/role",
+  });
 };
 
 // ─── GET /api/auth/me ─────────────────────────────────────────────────────────
-export const getCurrentUser = async (req, res) => {
-  const token = req.cookies?.token;
-  if (!token) {
-    res.clearCookie("token");
+// Relies on attachUser, which already loaded the account and profile.
+export const getCurrentUser = (req, res) => {
+  const current = res.locals.user;
+  if (!current) {
+    res.clearCookie("token", cookieOptions);
     return res.status(401).json({ success: false, message: "Unauthorized" });
   }
 
-  try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    const user = await Auth.findById(decoded.userId);
+  const { account: user, profile, isOnboarded } = current;
+  const resolvedSkills = profile?.skills?.length
+    ? profile.skills
+    : profile?.joinerDetails?.skills || [];
 
-    if (!user || !user.isActive) {
-      res.clearCookie("token");
-      return res.status(401).json({ success: false, message: "Unauthorized" });
-    }
-
-    const profile = await Profile.findOne({ userId: user._id });
-    const isOnboarded = profile?.isOnboarded || false;
-
-    return res.status(200).json({
-      success: true,
-      user: {
-        id: user._id,
-        email: user.email,
-        role: user.role,
-        isEmailVerified: user.isEmailVerified,
-        profileImageUrl: user.profileImageUrl,
-        isOnboarded,
-      },
-    });
-  } catch {
-    res.clearCookie("token");
-    return res.status(401).json({ success: false, message: "Unauthorized" });
-  }
+  return res.status(200).json({
+    success: true,
+    user: {
+      id: user._id,
+      email: user.email,
+      role: user.role,
+      isEmailVerified: user.isEmailVerified,
+      profileImageUrl: user.profileImageUrl,
+      isOnboarded,
+      profile: profile
+        ? {
+            fullName: profile.fullName || "",
+            college: profile.college || "",
+            city: profile.city || "",
+            course: profile.course || "",
+            year: profile.year || "",
+            bio: profile.bio || "",
+            avatarUrl: profile.avatarUrl || "/images/default.svg",
+            role: profile.role || null,
+            skills: resolvedSkills,
+            hoursPerWeek: profile.hoursPerWeek ?? null,
+            currentGoal: profile.currentGoal || "",
+            pastWork: profile.pastWork || [],
+            companion: profile.companion ?? null,
+            companionPromptSeen: Boolean(profile.companionPromptSeen),
+            founderDetails: profile.founderDetails || { startupName: "", stage: "" },
+            joinerDetails: profile.joinerDetails || { skills: [] },
+          }
+        : null,
+    },
+  });
 };
 
 // ─── POST /api/auth/logout ────────────────────────────────────────────────────
 export const logout = (req, res) => {
-  res.clearCookie("token");
+  res.clearCookie("token", cookieOptions);
   return res.redirect("/");
 };
