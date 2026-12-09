@@ -1,28 +1,36 @@
 import jwt from "jsonwebtoken";
+import Auth from "../models/auth.model.js";
 import Profile from "../models/profile.model.js";
+import { env } from "../config/env.js";
 
+// Soft auth: sets req.user / res.locals.user when the JWT is valid and the
+// account is still active. Never blocks the request.
 export const attachUser = async (req, res, next) => {
+  res.locals.user = null;
   const token = req.cookies?.token;
-  if (!token) {
-    res.locals.user = null;
+  if (!token) return next();
+
+  let decoded;
+  try {
+    decoded = jwt.verify(token, env.jwtSecret);
+  } catch {
     return next();
   }
 
-  try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    req.user = decoded;
+  const [account, profile] = await Promise.all([
+    Auth.findById(decoded.userId),
+    Profile.findOne({ userId: decoded.userId }),
+  ]);
 
-    // Attach profile data if it exists
-    const profile = await Profile.findOne({ userId: decoded.userId });
-    res.locals.user = {
-      ...decoded,
-      profile: profile || null,
-      isOnboarded: profile?.isOnboarded || false,
-    };
-  } catch {
-    res.locals.user = null;
-  }
+  if (!account || !account.isActive) return next();
 
+  req.user = decoded;
+  res.locals.user = {
+    ...decoded,
+    account,
+    profile: profile || null,
+    isOnboarded: profile?.isOnboarded || false,
+  };
   next();
 };
 
