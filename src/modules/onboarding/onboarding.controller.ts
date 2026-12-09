@@ -1,6 +1,10 @@
 import type { Request, Response } from "express";
 import * as onboardingService from "./onboarding.service.ts";
-import { validateRoleSelection, validateProfileSetupPayload } from "./onboarding.validation.ts";
+import {
+  validateRoleSelection,
+  validateProfileSetupPayload,
+  companionSelectionSchema,
+} from "./onboarding.validation.ts";
 
 /**
  * Controller handling onboarding HTTP views and completion endpoints.
@@ -71,6 +75,24 @@ export const saveProfile = async (req: Request, res: Response) => {
     });
   } catch (error: any) {
     const status = error.statusCode || 500;
+    return res.status(status).json({ success: false, message: error.message });
+  }
+};
+
+export const saveCompanion = async (req: Request, res: Response) => {
+  try {
+    const { companion } = companionSelectionSchema.parse(req.body);
+    const result = await onboardingService.saveCompanion(req.user.userId, companion);
+
+    return res.status(200).json({
+      success: true,
+      message: companion ? `Kept ${companion}.` : "Companion skipped.",
+      companion: result.companion,
+      companionPromptSeen: result.companionPromptSeen,
+      nextStep: result.nextStep,
+    });
+  } catch (error: any) {
+    const status = error.statusCode || 400;
     return res.status(status).json({ success: false, message: error.message });
   }
 };

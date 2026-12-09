@@ -1,11 +1,47 @@
 import { z } from "zod";
+import collegesJson from "./colleges.json";
 
-export const apiResponseSchema = <T extends z.ZodTypeAny>(dataSchema: T) =>
-  z.object({
-    success: z.boolean(),
-    message: z.string(),
-    data: dataSchema.optional(),
-  });
+export interface CollegeOption {
+  name: string;
+  city: string;
+}
+
+export const COLLEGES: CollegeOption[] = collegesJson;
+export const COLLEGE_NAMES = COLLEGES.map((c) => c.name);
+
+export const STUDY_YEARS = [
+  "First year",
+  "Second year",
+  "Third year",
+  "Final year",
+  "Postgrad",
+] as const;
+
+export const STARTUP_STAGES = [
+  "Idea",
+  "Building",
+  "Launched",
+  "Users",
+] as const;
+
+export const COMPANIONS = [
+  { id: "you", name: "You", trait: "Steady", tone: "tomato" },
+  { id: "meera", name: "Meera", trait: "Curious", tone: "paper" },
+  { id: "dev", name: "Dev", trait: "Builder", tone: "ink" },
+  { id: "sana", name: "Sana", trait: "Cheerful", tone: "tomato" },
+  { id: "kabir", name: "Kabir", trait: "Bold", tone: "paper" },
+  { id: "isha", name: "Isha", trait: "Calm", tone: "ink" },
+  { id: "nisha", name: "Nisha", trait: "Sharp", tone: "tomato" },
+  { id: "farhan", name: "Farhan", trait: "Playful", tone: "paper" },
+  { id: "ishaan", name: "Ishaan", trait: "Easygoing", tone: "ink" },
+  { id: "riya", name: "Riya", trait: "Quick", tone: "tomato" },
+] as const;
+
+export type CompanionId = (typeof COMPANIONS)[number]["id"];
+export const COMPANION_ID_LIST = COMPANIONS.map((c) => c.id) as [
+  CompanionId,
+  ...CompanionId[],
+];
 
 export const joiningRoleSchema = z.enum(["founder", "builder", "curious"]);
 export type JoiningRole = z.infer<typeof joiningRoleSchema>;
@@ -30,3 +66,156 @@ export const pullUpAChairResponseSchema = z.object({
 });
 
 export type PullUpAChairResponse = z.infer<typeof pullUpAChairResponseSchema>;
+
+export const otpPurposeSchema = z.enum(["SIGNUP", "LOGIN"]);
+export type OtpPurpose = z.infer<typeof otpPurposeSchema>;
+
+export const sendOtpSchema = z.object({
+  email: z
+    .string()
+    .trim()
+    .min(1, "Enter your email address.")
+    .email("Enter a valid email address."),
+  purpose: otpPurposeSchema,
+});
+export type SendOtpInput = z.infer<typeof sendOtpSchema>;
+
+export const verifyOtpSchema = z.object({
+  email: z.string().trim().email("Enter a valid email address."),
+  otp: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/, "Enter the 6-digit code."),
+  purpose: otpPurposeSchema,
+});
+export type VerifyOtpInput = z.infer<typeof verifyOtpSchema>;
+
+export const onboardingRoleEnum = z.enum(["FOUNDER", "JOINER", "BOTH"]);
+export type OnboardingRole = z.infer<typeof onboardingRoleEnum>;
+
+export const pastWorkItemSchema = z.object({
+  title: z
+    .string()
+    .trim()
+    .min(1, "Enter a project title.")
+    .max(100, "Title must be 100 characters or fewer."),
+  link: z
+    .string()
+    .trim()
+    .max(300, "Link must be 300 characters or fewer.")
+    .refine(
+      (val) => {
+        if (!val) return true;
+        try {
+          const parsed = new URL(val);
+          return parsed.protocol === "http:" || parsed.protocol === "https:";
+        } catch {
+          return false;
+        }
+      },
+      { message: "Link must start with http:// or https://." },
+    )
+    .optional()
+    .default(""),
+});
+
+export type PastWorkItem = z.infer<typeof pastWorkItemSchema>;
+
+export const onboardingProfileSchema = z.object({
+  fullName: z
+    .string()
+    .trim()
+    .min(1, "Enter your full name.")
+    .max(80, "Name must be 80 characters or fewer."),
+  college: z
+    .string()
+    .trim()
+    .refine((val) => COLLEGE_NAMES.includes(val), {
+      message: "Select a college from the list.",
+    }),
+  city: z.string().trim().max(80).optional().default(""),
+  course: z.string().trim().max(100).optional().default(""),
+  year: z.string().trim().max(40).optional().default(""),
+  skills: z
+    .array(z.string().trim().min(1).max(40))
+    .min(1, "Add at least one skill.")
+    .max(15, "Add up to 15 skills."),
+  hoursPerWeek: z
+    .union([
+      z.literal(""),
+      z.coerce
+        .number()
+        .int("Enter a whole number.")
+        .min(1, "Must be at least 1 hour.")
+        .max(80, "Must be 80 hours or fewer."),
+    ])
+    .optional(),
+  currentGoal: z.string().trim().max(140).optional().default(""),
+  bio: z.string().trim().max(300).optional().default(""),
+  pastWork: z.array(pastWorkItemSchema).max(10).optional().default([]),
+  startupName: z.string().trim().max(100).optional().default(""),
+  stage: z
+    .union([z.literal(""), z.enum(STARTUP_STAGES)])
+    .optional()
+    .default(""),
+});
+
+export type OnboardingProfileInput = z.infer<typeof onboardingProfileSchema>;
+
+export const authProfileSchema = z.object({
+  fullName: z.string().default(""),
+  college: z.string().default(""),
+  city: z.string().default(""),
+  course: z.string().default(""),
+  year: z.string().default(""),
+  bio: z.string().default(""),
+  avatarUrl: z.string().default("/images/default.svg"),
+  role: onboardingRoleEnum.nullable().default(null),
+  skills: z.array(z.string()).default([]),
+  hoursPerWeek: z.number().nullable().default(null),
+  currentGoal: z.string().default(""),
+  pastWork: z.array(pastWorkItemSchema).default([]),
+  companion: z.enum(COMPANION_ID_LIST).nullable().default(null),
+  companionPromptSeen: z.boolean().default(false),
+  founderDetails: z
+    .object({
+      startupName: z.string().default(""),
+      stage: z.string().default(""),
+    })
+    .optional(),
+  joinerDetails: z
+    .object({
+      skills: z.array(z.string()).default([]),
+      graduationYear: z.number().optional(),
+    })
+    .optional(),
+});
+
+export type AuthProfile = z.infer<typeof authProfileSchema>;
+
+export const authUserSchema = z.object({
+  id: z.string(),
+  email: z.string().email(),
+  role: z.enum(["USER", "ADMIN"]),
+  isEmailVerified: z.boolean(),
+  profileImageUrl: z.string(),
+  isOnboarded: z.boolean(),
+  profile: authProfileSchema.nullable().optional(),
+});
+export type AuthUser = z.infer<typeof authUserSchema>;
+
+export interface AuthApiResponse {
+  success: boolean;
+  message: string;
+}
+
+export interface VerifyOtpResponse extends AuthApiResponse {
+  isOnboarded?: boolean;
+  nextStep?: "/" | "/onboarding/role";
+}
+
+export interface AuthMeResponse {
+  success: boolean;
+  user?: AuthUser;
+  message?: string;
+}

@@ -1,3 +1,4 @@
+import { Link } from "react-router";
 import { HERO_COPY } from "~/features/landing/copy";
 import { Button } from "~/components/ui";
 import {
@@ -40,13 +41,11 @@ export function Hero() {
         </h1>
 
         <div className="mt-8 sm:mt-10 flex flex-wrap items-center justify-center gap-3">
-          <Button
-            variant="primary"
-            size="lg"
-            onClick={() => scrollToSection("pull-up-a-chair", 900)}
-          >
-            {HERO_COPY.primaryCta}
-          </Button>
+          <Link to="/signup">
+            <Button variant="primary" size="lg">
+              {HERO_COPY.primaryCta}
+            </Button>
+          </Link>
           <Button
             variant="secondary"
             size="lg"

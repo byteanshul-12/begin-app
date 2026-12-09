@@ -1,0 +1,8 @@
+[
+  { "name": "IIT Delhi", "city": "New Delhi" },
+  { "name": "IIT Bombay", "city": "Mumbai" },
+  { "name": "BITS Pilani", "city": "Pilani" },
+  { "name": "NIT Trichy", "city": "Tiruchirappalli" },
+  { "name": "IIIT Hyderabad", "city": "Hyderabad" },
+  { "name": "Delhi University", "city": "New Delhi" }
+]

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router";
 import markUrl from "~/assets/logo/mark.svg";
 import { Button } from "~/components/ui";
 import { scrollToSection } from "~/components/motion/scrollToSection";
@@ -61,30 +62,24 @@ export function Navbar() {
           </div>
 
           <div className="hidden md:flex items-center gap-2 shrink-0">
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => handleNavClick("pull-up-a-chair")}
-            >
-              Log in
-            </Button>
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={() => handleNavClick("pull-up-a-chair")}
-            >
-              Join begin
-            </Button>
+            <Link to="/login">
+              <Button variant="secondary" size="sm">
+                Log in
+              </Button>
+            </Link>
+            <Link to="/signup">
+              <Button variant="primary" size="sm">
+                Join begin
+              </Button>
+            </Link>
           </div>
 
           <div className="flex md:hidden items-center gap-2">
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={() => handleNavClick("pull-up-a-chair")}
-            >
-              Join begin
-            </Button>
+            <Link to="/signup">
+              <Button variant="primary" size="sm">
+                Join begin
+              </Button>
+            </Link>
             <button
               type="button"
               onClick={() => setMobileOpen((prev) => !prev)}
@@ -127,22 +122,16 @@ export function Navbar() {
               ))}
             </div>
             <div className="mt-3 pt-3 border-t border-line flex items-center gap-2">
-              <Button
-                variant="secondary"
-                size="sm"
-                className="flex-1"
-                onClick={() => handleNavClick("pull-up-a-chair")}
-              >
-                Log in
-              </Button>
-              <Button
-                variant="primary"
-                size="sm"
-                className="flex-1"
-                onClick={() => handleNavClick("pull-up-a-chair")}
-              >
-                Join begin
-              </Button>
+              <Link to="/login" className="flex-1" onClick={() => setMobileOpen(false)}>
+                <Button variant="secondary" size="sm" className="w-full">
+                  Log in
+                </Button>
+              </Link>
+              <Link to="/signup" className="flex-1" onClick={() => setMobileOpen(false)}>
+                <Button variant="primary" size="sm" className="w-full">
+                  Join begin
+                </Button>
+              </Link>
             </div>
           </div>
         ) : null}

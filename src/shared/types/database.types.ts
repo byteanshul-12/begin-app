@@ -85,6 +85,18 @@ export interface IJoinerDetails {
 
 export type ProfileRole = "FOUNDER" | "JOINER" | "BOTH" | null;
 
+export type CompanionId =
+  | "you"
+  | "meera"
+  | "dev"
+  | "sana"
+  | "kabir"
+  | "isha"
+  | "nisha"
+  | "farhan"
+  | "ishaan"
+  | "riya";
+
 export type AvailabilityStatus =
   | "Open to join"
   | "Looking for co-founder"
@@ -95,6 +107,7 @@ export interface IProfile {
   userId: Types.ObjectId;
   fullName: string;
   college: string;
+  city: string;
   year: string;
   branch: string;
   bio: string;
@@ -107,6 +120,10 @@ export interface IProfile {
   linkedStartups: ILinkedStartup[];
   availabilityStatus: AvailabilityStatus;
   weeklyHoursAvailable: number;
+  hoursPerWeek?: number | null;
+  currentGoal: string;
+  companion: CompanionId | null;
+  companionPromptSeen: boolean;
   isBuilder: boolean;
   builderBadgeAwardedAt?: Date | null;
   profileCompletionPercentage: number;

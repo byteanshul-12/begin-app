@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { objectIdSchema } from "../../shared/validation/common.schemas.ts";
+import { collegeSchema, objectIdSchema } from "../../shared/validation/common.schemas.ts";
 import type { PastWorkLinkType } from "../../shared/types/database.types.ts";
 
 /**
@@ -16,16 +16,19 @@ export const workIdParamSchema = z.object({
 
 export const updateProfileSchema = z.object({
   fullName: z.string().trim().max(80).optional(),
-  college: z.string().trim().max(120).optional(),
+  college: collegeSchema.optional(),
+  city: z.string().trim().max(80).optional(),
   bio: z.string().trim().max(280).optional(),
-  year: z.string().trim().max(30).optional(),
-  branch: z.string().trim().max(80).optional(),
+  year: z.string().trim().max(40).optional(),
+  branch: z.string().trim().max(100).optional(),
   role: z.enum(["FOUNDER", "JOINER", "BOTH"]).optional(),
   skills: z.union([z.array(z.string()), z.string()]).optional(),
   interests: z.union([z.array(z.string()), z.string()]).optional(),
   lookingFor: z.union([z.array(z.string()), z.string()]).optional(),
   availabilityStatus: z.enum(["Available", "Looking for co-founder", "Busy", "Not available"]).optional(),
   weeklyHoursAvailable: z.coerce.number().min(0).max(168).optional(),
+  hoursPerWeek: z.coerce.number().int().min(1).max(80).nullable().optional(),
+  currentGoal: z.string().trim().max(140).optional(),
   isOnboarded: z.coerce.boolean().optional(),
   socialLinks: z
     .object({

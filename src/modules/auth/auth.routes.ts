@@ -4,6 +4,7 @@ import {
   handleLogin,
   handleGetUserSignIn,
   handleGetLogin,
+  getCurrentUser,
   logout,
   handleGoogleLogin,
   handleGoogleCallback,
@@ -27,7 +28,8 @@ router.get("/logout", logout);
 router.get("/google", handleGoogleLogin);
 router.get("/google/callback", validate({ query: googleCallbackQuerySchema }), handleGoogleCallback);
 
-// Email + Password API routes
+// Email + Password & Session API routes
+router.get("/me", getCurrentUser);
 router.post("/signup", validate({ body: signupSchema }), handleSignup);
 router.post("/login", validate({ body: loginSchema }), handleLogin);
 router.post("/logout", logout);

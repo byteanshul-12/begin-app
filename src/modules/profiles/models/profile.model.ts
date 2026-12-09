@@ -13,6 +13,19 @@ import type {
   IJoinerDetails,
 } from "../../../shared/types/database.types.ts";
 
+export const COMPANION_IDS = [
+  "you",
+  "meera",
+  "dev",
+  "sana",
+  "kabir",
+  "isha",
+  "nisha",
+  "farhan",
+  "ishaan",
+  "riya",
+] as const;
+
 export type {
   IProfile,
   IPastWork,
@@ -111,6 +124,13 @@ export const profileSchema = new Schema<IProfile>(
       default: "",
     },
 
+    city: {
+      type: String,
+      trim: true,
+      maxlength: 80,
+      default: "",
+    },
+
     year: {
       type: String,
       trim: true,
@@ -176,6 +196,31 @@ export const profileSchema = new Schema<IProfile>(
       min: 0,
       max: 168,
       default: 0,
+    },
+
+    hoursPerWeek: {
+      type: Number,
+      min: 1,
+      max: 80,
+      default: null,
+    },
+
+    currentGoal: {
+      type: String,
+      trim: true,
+      maxlength: 140,
+      default: "",
+    },
+
+    companion: {
+      type: String,
+      enum: [...COMPANION_IDS, null],
+      default: null,
+    },
+
+    companionPromptSeen: {
+      type: Boolean,
+      default: false,
     },
 
     isBuilder: {

@@ -1,3 +1,4 @@
+import { Link } from "react-router";
 import { CLOSING_PANORAMA_COPY } from "~/features/landing/copy";
 import { Button } from "~/components/ui";
 import { useLandingStore } from "~/stores/landingStore";
@@ -63,13 +64,11 @@ export function ClosingPanorama() {
               {CLOSING_PANORAMA_COPY.sublead}
             </p>
             <div className="mt-6">
-              <Button
-                variant="primary"
-                size="md"
-                onClick={() => scrollToSection("pull-up-a-chair", 900)}
-              >
-                {CLOSING_PANORAMA_COPY.cta}
-              </Button>
+              <Link to="/signup">
+                <Button variant="primary" size="md">
+                  {CLOSING_PANORAMA_COPY.cta}
+                </Button>
+              </Link>
             </div>
           </div>
 

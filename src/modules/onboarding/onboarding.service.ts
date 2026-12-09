@@ -1,10 +1,11 @@
 import profileRepository from "../profiles/profile.repository.ts";
 import { NotFoundError } from "../../shared/errors/index.ts";
-import type { IProfile, ProfileRole } from "../../shared/types/database.types.ts";
+import type { CompanionId, IProfile, ProfileRole } from "../../shared/types/database.types.ts";
 import type { ProfileSetupPayload } from "./onboarding.validation.ts";
 
 /**
- * Onboarding service handling student role selection and initial builder profile setup.
+ * Onboarding service handling student role selection, initial builder profile setup,
+ * and companion selection.
  */
 
 export interface OnboardingStateResult {
@@ -42,22 +43,26 @@ export const completeProfileSetup = async (
 
   profile.fullName = data.fullName;
   profile.college = data.college;
-  profile.bio = data.bio;
   profile.isOnboarded = true;
 
-  if (data.year) profile.year = data.year;
-  if (data.branch) profile.branch = data.branch;
+  if (data.city !== undefined) profile.city = data.city;
+  if (data.bio !== undefined) profile.bio = data.bio;
+  if (data.year !== undefined) profile.year = data.year;
+  if (data.branch !== undefined) profile.branch = data.branch;
+  if (data.hoursPerWeek !== undefined) profile.hoursPerWeek = data.hoursPerWeek;
+  if (data.currentGoal !== undefined) profile.currentGoal = data.currentGoal;
+  if (data.pastWork !== undefined) profile.pastWork = data.pastWork;
 
-  if (data.startupName) {
+  if (data.startupName !== undefined) {
     if (!profile.founderDetails) profile.founderDetails = {};
     profile.founderDetails.startupName = data.startupName;
   }
-  if (data.stage) {
+  if (data.stage !== undefined && data.stage !== "") {
     if (!profile.founderDetails) profile.founderDetails = {};
     profile.founderDetails.stage = data.stage;
   }
 
-  if (data.skills) {
+  if (data.skills !== undefined) {
     const parsedSkills = Array.isArray(data.skills)
       ? data.skills
       : String(data.skills)
@@ -70,7 +75,7 @@ export const completeProfileSetup = async (
     profile.joinerDetails.skills = parsedSkills;
   }
 
-  if (data.interests) {
+  if (data.interests !== undefined) {
     profile.interests = Array.isArray(data.interests)
       ? data.interests
       : String(data.interests)
@@ -79,7 +84,7 @@ export const completeProfileSetup = async (
           .filter(Boolean);
   }
 
-  if (data.lookingFor) {
+  if (data.lookingFor !== undefined) {
     profile.lookingFor = Array.isArray(data.lookingFor)
       ? data.lookingFor
       : String(data.lookingFor)
@@ -92,6 +97,27 @@ export const completeProfileSetup = async (
 
   return {
     profile: saved,
+    nextStep: "/",
+  };
+};
+
+export const saveCompanion = async (
+  userId: string | any,
+  companion: CompanionId | null
+): Promise<{ companion: CompanionId | null; companionPromptSeen: boolean; nextStep: string }> => {
+  const profile = (await profileRepository.findDocumentByUserId(userId)) as any;
+  if (!profile) {
+    throw new NotFoundError("Profile not found.");
+  }
+
+  profile.companion = companion ?? null;
+  profile.companionPromptSeen = true;
+
+  const saved = (await profileRepository.save(profile)) as IProfile;
+
+  return {
+    companion: saved.companion ?? null,
+    companionPromptSeen: Boolean(saved.companionPromptSeen),
     nextStep: "/",
   };
 };

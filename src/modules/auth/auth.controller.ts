@@ -1,8 +1,11 @@
 import type { Request, Response } from "express";
+import jwt from "jsonwebtoken";
 import * as authService from "./auth.service.ts";
 import { validateSignupPayload, validateLoginPayload } from "./auth.validation.ts";
 import { getGoogleAuthUrl, getGoogleUserFromCode } from "../../infrastructure/external-services/googleAuth.service.ts";
 import config from "../../config/env.ts";
+import authRepository from "./auth.repository.ts";
+import profileRepository from "../profiles/profile.repository.ts";
 
 /**
  * Controller handling authentication page views, email+password auth,
@@ -66,6 +69,76 @@ export const handleLogin = async (req: Request, res: Response) => {
   } catch (error: any) {
     const status = error.statusCode || 401;
     return res.status(status).json({ success: false, message: error.message });
+  }
+};
+
+// ── Current User (/me) ───────────────────────────────────────────────────────
+
+export const getCurrentUser = async (req: Request, res: Response) => {
+  const token = req.cookies?.token;
+  if (!token) {
+    res.clearCookie("token");
+    return res.status(401).json({ success: false, message: "Unauthorized" });
+  }
+
+  try {
+    const decoded = jwt.verify(token, config.jwt.secret) as { userId: string };
+    const user = await authRepository.findById(decoded.userId);
+
+    if (!user || !user.isActive) {
+      res.clearCookie("token");
+      return res.status(401).json({ success: false, message: "Unauthorized" });
+    }
+
+    const profile = await profileRepository.findByUserId(user._id as any);
+    const isOnboarded = Boolean(profile?.isOnboarded);
+    const resolvedSkills =
+      profile?.skills?.length
+        ? profile.skills
+        : profile?.joinerDetails?.skills || [];
+
+    return res.status(200).json({
+      success: true,
+      user: {
+        id: user._id,
+        email: user.email,
+        role: user.role,
+        isEmailVerified: user.isEmailVerified,
+        profileImageUrl: user.profileImageUrl,
+        isOnboarded,
+        profile: profile
+          ? {
+              fullName: profile.fullName || "",
+              college: profile.college || "",
+              city: profile.city || "",
+              branch: profile.branch || "",
+              year: profile.year || "",
+              bio: profile.bio || "",
+              avatarUrl: profile.avatarUrl || "/images/default.svg",
+              role: profile.role || null,
+              skills: resolvedSkills,
+              hoursPerWeek: profile.hoursPerWeek ?? null,
+              currentGoal: profile.currentGoal || "",
+              pastWork: profile.pastWork || [],
+              companion: profile.companion ?? null,
+              companionPromptSeen: Boolean(profile.companionPromptSeen),
+              privacy: profile.privacy || {
+                hideYear: false,
+                hideBranch: false,
+                allowIntroRequests: true,
+              },
+              founderDetails: profile.founderDetails || {
+                startupName: "",
+                stage: "",
+              },
+              joinerDetails: profile.joinerDetails || { skills: [] },
+            }
+          : null,
+      },
+    });
+  } catch {
+    res.clearCookie("token");
+    return res.status(401).json({ success: false, message: "Unauthorized" });
   }
 };
 
